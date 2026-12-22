@@ -200,6 +200,28 @@ fetch("https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&
   })
   .catch(() => {});
 
+// 국가 시설인 수지정수장(상현동)은 모자이크로 가립니다.
+(function () {
+  const center = [37.301522, 127.088688];
+  const radiusM = 340;
+  const stepM = 42;
+  const latStep = stepM / 111320;
+  const lngStep = stepM / (111320 * Math.cos(center[0] * Math.PI / 180));
+  for (let dy = -radiusM; dy < radiusM; dy += stepM) {
+    for (let dx = -radiusM; dx < radiusM; dx += stepM) {
+      if (Math.hypot(dx + stepM / 2, dy + stepM / 2) > radiusM) continue;
+      const lat = center[0] + (dy / 111320);
+      const lng = center[1] + (dx / (111320 * Math.cos(center[0] * Math.PI / 180)));
+      const shade = ((Math.round(dx / stepM) + Math.round(dy / stepM)) % 2 === 0)
+        ? "#9e9e9e" : "#616161";
+      L.rectangle([[lat, lng], [lat + latStep, lng + lngStep]], {
+        color: "transparent", fillColor: shade, fillOpacity: 0.92,
+        interactive: false
+      }).addTo(map);
+    }
+  }
+})();
+
 const checklistItems = [
   { no: 1, group: "공통 — 가는 길과 입구", text: "인근 보도가 평탄하고 걷기에 방해물이 없다" },
   { no: 2, group: "공통 — 가는 길과 입구", text: "버스정류장·지하철역에서 걸어오기 편하다" },
