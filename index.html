@@ -62,9 +62,27 @@
 
 <section class="filters">
   <h2>1. 동네를 선택하세요</h2>
-  <div class="chips" id="dongChips"></div>
+  <div class="chips" id="dongChips">
+    <button type="button" class="chip active" data-dong="전체">전체</button>
+    <button type="button" class="chip" data-dong="풍덕천1동">풍덕천1동</button>
+    <button type="button" class="chip" data-dong="풍덕천2동">풍덕천2동</button>
+    <button type="button" class="chip" data-dong="신봉동">신봉동</button>
+    <button type="button" class="chip" data-dong="죽전1동">죽전1동</button>
+    <button type="button" class="chip" data-dong="죽전2동">죽전2동</button>
+    <button type="button" class="chip" data-dong="죽전3동">죽전3동</button>
+    <button type="button" class="chip" data-dong="동천동">동천동</button>
+    <button type="button" class="chip" data-dong="상현1동">상현1동</button>
+    <button type="button" class="chip" data-dong="상현2동">상현2동</button>
+    <button type="button" class="chip" data-dong="상현3동">상현3동</button>
+    <button type="button" class="chip" data-dong="성복동">성복동</button>
+  </div>
   <h2>2. 보고 싶은 장소를 선택하세요</h2>
-  <div class="chips" id="catChips"></div>
+  <div class="chips" id="catChips">
+    <button type="button" class="chip active" data-category="전체">전체</button>
+    <button type="button" class="chip" data-category="공공시설">공공시설</button>
+    <button type="button" class="chip cat-park" data-category="공원">공원</button>
+    <button type="button" class="chip cat-shop" data-category="상점">상점</button>
+  </div>
 </section>
 
 <div id="map" aria-label="수지구 공공시설 지도"></div>
@@ -216,24 +234,18 @@ function render() {
   });
 }
 
-function makeChips(elId, values, getSelected, onSelect, classFor) {
+function bindChips(elId, attr, onSelect) {
   const box = document.getElementById(elId);
-  values.forEach(v => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = v;
-    b.className = "chip" + (classFor ? classFor(v) : "") + (v === getSelected() ? " active" : "");
+  box.querySelectorAll(".chip").forEach(b => {
     b.addEventListener("click", () => {
-      onSelect(v);
-      box.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.textContent === v));
+      onSelect(b.dataset[attr]);
+      box.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c === b));
       render();
     });
-    box.appendChild(b);
   });
 }
-makeChips("dongChips", dongs, () => selectedDong, v => { selectedDong = v; });
-makeChips("catChips", categories, () => selectedCategory, v => { selectedCategory = v; },
-  v => v === "공원" ? " cat-park" : (v === "상점" ? " cat-shop" : ""));
+bindChips("dongChips", "dong", v => { selectedDong = v; });
+bindChips("catChips", "category", v => { selectedCategory = v; });
 render();
 </script>
 </body>
