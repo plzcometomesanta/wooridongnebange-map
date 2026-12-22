@@ -42,7 +42,7 @@
 <body>
 <header>
   <h1>우리동네방네 수지구 공공시설 지도</h1>
-  <p>용인시수지노인복지관 노인일자리 ‘우리동네방네’가 어르신들이 편하게 다닐 수 있는 동네 장소를 찾아 알려 드리는 지도입니다. 번호를 누르면 건물 이름과 주소가 나옵니다.</p>
+  <p>용인시수지노인복지관 노인일자리 ‘우리동네방네’가 어르신들이 편하게 다닐 수 있는 동네 장소를 찾아 알려 드리는 지도입니다. 번호를 누르면 건물 이름과 주소가 나옵니다. 지도 오른쪽 위에서 위성지도와 일반지도를 바꿀 수 있습니다.</p>
 </header>
 
 <div id="map" aria-label="수지구 공공시설 지도"></div>
@@ -87,10 +87,25 @@ const map = L.map("map", {
   minZoom: 12,
   maxZoom: 18
 });
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+const normalMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "&copy; OpenStreetMap 기여자",
   maxZoom: 19
-}).addTo(map);
+});
+const satelliteMap = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  { attribution: "Esri, Maxar, Earthstar Geographics", maxZoom: 19 }
+);
+const labelMap = L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
+  { attribution: "&copy; OpenStreetMap 기여자 &copy; CARTO", subdomains: "abcd", maxZoom: 19 }
+);
+const satelliteWithLabels = L.layerGroup([satelliteMap, labelMap]);
+satelliteWithLabels.addTo(map);
+L.control.layers(
+  { "위성지도 (실제 모습)": satelliteWithLabels, "일반지도": normalMap },
+  null,
+  { collapsed: false }
+).addTo(map);
 
 const markers = {};
 places.forEach(p => {
