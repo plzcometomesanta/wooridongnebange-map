@@ -1,78 +1,137 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>우리 동네 접근성 지도 (예시)</title>
-<meta name="claude:search" content="고령자와 교통약자를 위한 동네 접근성 지도 예시 페이지. 번호를 누르면 지점별 점수, 불편사항, 개선 제안을 볼 수 있고 등급별로 골라 볼 수 있다. 배리어프리 지도 템플릿이며 내용은 가상이다.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리동네방네 수지구 공공시설 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{color-scheme:light;--bg:#f3f6f8;--card:#fff;--ink:#14283d;--line:#c5d1dc;--road:#fff;--land:#dde7e1;--good:#17734a;--mid:#8a5a00;--bad:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101b27;--card:#192838;--ink:#eaf1f7;--line:#3a4d61;--road:#3a4d61;--land:#1d3030;--good:#6fd3a3;--mid:#f0bd55;--bad:#ff9a91}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#101b27;--card:#192838;--ink:#eaf1f7;--line:#3a4d61;--road:#3a4d61;--land:#1d3030;--good:#6fd3a3;--mid:#f0bd55;--bad:#ff9a91}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 "Noto Sans KR",sans-serif;word-break:keep-all}
-main{max-width:44rem;margin:auto;padding:1.5rem 1rem}
-h1{font-size:2rem;line-height:1.3;margin:0 0 .4rem}
-h2{font-size:1.3rem;margin:2rem 0 .5rem}
-button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:8px;padding:.4rem .8rem;cursor:pointer}
-button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
-button:focus-visible{outline:4px solid var(--mid)}
-.f{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
-#map{position:relative;aspect-ratio:4/3;background:var(--land);border-radius:12px;overflow:hidden}
-.r{position:absolute;background:var(--road)}
-#map button{position:absolute;width:44px;height:44px;padding:0;border-radius:50%;transform:translate(-50%,-50%);border:4px solid var(--c);font-weight:700}
-#map button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--c)}
-#info{background:var(--card);border-left:8px solid var(--c);border-radius:8px;padding:1rem;margin-top:1rem}
-#info h2{margin:0}
-.s{color:var(--c);font-weight:700}
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; color:#1c2b22; background:#f4f8f5; }
+  header { background:#1e6b45; color:#fff; padding:18px 20px; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:0; font-size:16px; line-height:1.5; }
+  #map { height:62vh; min-height:420px; width:100%; }
+  .num-marker {
+    background:#1e6b45; color:#fff; border:3px solid #fff; border-radius:50%;
+    width:34px; height:34px; line-height:28px; text-align:center;
+    font-size:16px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.35);
+  }
+  .leaflet-popup-content { font-size:16px; line-height:1.55; }
+  .leaflet-popup-content b { font-size:18px; }
+  .leaflet-popup-content a { color:#1e6b45; font-weight:700; }
+  main { max-width:900px; margin:0 auto; padding:18px 16px 40px; }
+  h2 { font-size:21px; margin:6px 0 12px; }
+  .note { background:#fff8e1; border:1px solid #e3c878; border-radius:10px; padding:12px 14px; font-size:15px; line-height:1.6; margin-bottom:16px; }
+  ol.places { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:640px){ ol.places{ grid-template-columns:1fr; } header h1{font-size:22px;} }
+  ol.places li { background:#fff; border:1px solid #d7e4da; border-radius:12px; }
+  ol.places button {
+    width:100%; text-align:left; background:none; border:none; cursor:pointer;
+    padding:14px; font-size:17px; line-height:1.45; color:inherit; display:flex; gap:12px; align-items:flex-start;
+  }
+  .badge {
+    flex:0 0 auto; background:#1e6b45; color:#fff; border-radius:50%;
+    width:32px; height:32px; line-height:32px; text-align:center; font-weight:700; font-size:16px;
+  }
+  .addr { display:block; font-size:14px; color:#5a6b60; margin-top:2px; }
+  .closed { color:#b3261e; font-weight:700; font-size:14px; }
+  footer { text-align:center; color:#5a6b60; font-size:14px; padding:0 16px 30px; line-height:1.6; }
 </style>
 </head>
 <body>
+<header>
+  <h1>우리동네방네 수지구 공공시설 지도</h1>
+  <p>용인시수지노인복지관 노인일자리 ‘우리동네방네’가 어르신들이 편하게 다닐 수 있는 동네 장소를 찾아 알려 드리는 지도입니다. 번호를 누르면 건물 이름과 주소가 나옵니다.</p>
+</header>
+
+<div id="map" aria-label="수지구 공공시설 지도"></div>
+
 <main>
-<h1>천천히 걸어도 편한<br>우리 동네 접근성 지도</h1>
-<p>번호를 누르면 현장 상황을 볼 수 있어요. 아래 내용은 모두 가상의 예시입니다.</p>
-<div class="f" id="filter"></div>
-<div id="map">
-<div class="r" style="left:0;top:48%;width:100%;height:7%"></div>
-<div class="r" style="left:40%;top:0;width:6%;height:100%"></div>
-<div class="r" style="left:74%;top:0;width:4%;height:100%"></div>
-</div>
-<div id="info" aria-live="polite"></div>
-<h2>활동 과정</h2>
-<ol><li>노인인권 교육과 스마트폰 사용법 익히기</li><li>2~3명씩 현장을 걸으며 사진 찍고 기록하기</li><li>모여서 점수 정하기</li><li>지도로 정리해 개선 제안서 내기</li></ol>
+  <h2>공공시설 17곳</h2>
+  <div class="note">지금은 공공시설 위치를 먼저 표시한 미리보기입니다. 입구 턱, 앉을 곳, 화장실 같은 편의 정보는 2027년 현장 조사 후 실제 정보로 채울 예정입니다.</div>
+  <ol class="places" id="placeList"></ol>
 </main>
+
+<footer>
+  용인시수지노인복지관 노인일자리 ‘우리동네방네’<br>
+  지도 자료: OpenStreetMap 기여자
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// 이름, 점수(10점 만점), 가로%, 세로%, 불편사항, 개선 제안
-const P=[
-["행복복지관",10,22,28,"큰 불편 없음","지금 상태 유지"],
-["중앙역 2번 출구",4,43,51,"승강기가 없고 계단이 가파름","승강기 설치, 손잡이 보강"],
-["시장 앞 보행로",3,60,51,"적치물 때문에 휠체어가 지나기 어려움","보행 공간 확보"],
-["햇살공원",9,62,22,"벤치 일부에 팔걸이가 없음","팔걸이 있는 벤치 추가"],
-["하천 산책로",6,76,76,"야간 조명이 어두움","보행등 추가"]];
-const grade=s=>s>=8?["우수","good"]:s>=5?["보통","mid"]:["개선 필요","bad"];
-const map=document.getElementById("map"),info=document.getElementById("info"),filter=document.getElementById("filter");
-const pins=P.map((p,i)=>{
- const b=document.createElement("button");
- b.textContent=i+1;b.setAttribute("aria-label",p[0]);
- b.style.cssText=`left:${p[2]}%;top:${p[3]}%;--c:var(--${grade(p[1])[1]})`;
- b.onclick=()=>show(i);map.append(b);return b;
+const places = [
+  { no: 1,  name: "수지구청",               address: "경기도 용인시 수지구 포은대로 435",        lat: 37.321987, lng: 127.097422 },
+  { no: 2,  name: "풍덕천1동 행정복지센터", address: "경기도 용인시 수지구 수지로342번길 3",     lat: 37.328001, lng: 127.094976 },
+  { no: 3,  name: "풍덕천2동 행정복지센터", address: "경기도 용인시 수지구 풍덕천로 51",         lat: 37.319294, lng: 127.088784 },
+  { no: 4,  name: "신봉동 행정복지센터",    address: "경기도 용인시 수지구 수지로 215",          lat: 37.320666, lng: 127.083639 },
+  { no: 5,  name: "죽전1동 행정복지센터",   address: "경기도 용인시 수지구 대지로15번길 50",     lat: 37.330977, lng: 127.113889 },
+  { no: 6,  name: "죽전2동 행정복지센터",   address: "경기도 용인시 수지구 포은대로 523",        lat: 37.325881, lng: 127.106719 },
+  { no: 7,  name: "죽전3동 행정복지센터",   address: "경기도 용인시 수지구 대지로 42",           lat: 37.327944, lng: 127.114157 },
+  { no: 8,  name: "동천동 행정복지센터",    address: "경기도 용인시 수지구 신수로783번길 40",    lat: 37.341768, lng: 127.099170 },
+  { no: 9,  name: "상현1동 행정복지센터",   address: "경기도 용인시 수지구 상현로 71",           lat: 37.304457, lng: 127.081051 },
+  { no: 10, name: "상현2동 행정복지센터",   address: "경기도 용인시 수지구 만현로 48",           lat: 37.310302, lng: 127.086698 },
+  { no: 11, name: "상현3동 행정복지센터",   address: "경기도 용인시 수지구 법조로 223",          lat: 37.299550, lng: 127.072701 },
+  { no: 12, name: "성복동 행정복지센터",    address: "경기도 용인시 수지구 성복1로 100",         lat: 37.316406, lng: 127.068953 },
+  { no: 13, name: "수지도서관",             address: "경기도 용인시 수지구 문정로7번길 23",      lat: 37.320276, lng: 127.094687 },
+  { no: 14, name: "죽전도서관",             address: "경기도 용인시 수지구 대지로 89",           lat: 37.330410, lng: 127.118810, note: "리모델링으로 2027년 12월까지 휴관 중" },
+  { no: 15, name: "상현도서관",             address: "경기도 용인시 수지구 법조로 232",          lat: 37.299791, lng: 127.074333 },
+  { no: 16, name: "성복도서관",             address: "경기도 용인시 수지구 성복1로164번길 6",    lat: 37.316816, lng: 127.063483 },
+  { no: 17, name: "동천도서관",             address: "경기도 용인시 수지구 수풍로 57-14",        lat: 37.330141, lng: 127.090112 }
+];
+
+const sujiguBounds = L.latLngBounds([37.285, 127.025], [37.365, 127.145]);
+const map = L.map("map", {
+  maxBounds: sujiguBounds,
+  maxBoundsViscosity: 1.0,
+  minZoom: 12,
+  maxZoom: 18
 });
-function show(i){
- const p=P[i],g=grade(p[1]);
- pins.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
- info.style.setProperty("--c",`var(--${g[1]})`);
- info.innerHTML=`<h2>${i+1}. ${p[0]}</h2><p class="s">${p[1]}점 · ${g[0]}</p><p><b>불편한 점</b><br>${p[4]}</p><p><b>개선 제안</b><br>${p[5]}</p>`;
-}
-["전체","우수","보통","개선 필요"].forEach((name,i)=>{
- const b=document.createElement("button");
- b.textContent=name;b.setAttribute("aria-pressed",!i);
- b.onclick=()=>{
-  [...filter.children].forEach(x=>x.setAttribute("aria-pressed",x===b));
-  pins.forEach((pin,j)=>pin.hidden=i>0&&grade(P[j][1])[0]!==name);
-  const first=pins.findIndex(x=>!x.hidden);if(first>=0)show(first);
- };
- filter.append(b);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "&copy; OpenStreetMap 기여자",
+  maxZoom: 19
+}).addTo(map);
+
+const markers = {};
+places.forEach(p => {
+  const icon = L.divIcon({
+    className: "",
+    html: '<div class="num-marker">' + p.no + "</div>",
+    iconSize: [34, 34],
+    iconAnchor: [17, 17]
+  });
+  const directions = "https://www.google.com/maps/dir/?api=1&destination=" +
+    encodeURIComponent(p.name + " " + p.address);
+  const marker = L.marker([p.lat, p.lng], { icon }).addTo(map)
+    .bindPopup(
+      "<b>" + p.no + ". " + p.name + "</b><br>" + p.address +
+      (p.note ? '<br><span style="color:#b3261e;font-weight:700">' + p.note + "</span>" : "") +
+      '<br>편의 정보: 2027년 현장 조사 예정' +
+      '<br><a href="' + directions + '" target="_blank" rel="noopener">길찾기</a>'
+    );
+  markers[p.no] = marker;
 });
-show(0);
+
+map.fitBounds(L.latLngBounds(places.map(p => [p.lat, p.lng])).pad(0.08));
+
+const list = document.getElementById("placeList");
+places.forEach(p => {
+  const li = document.createElement("li");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.innerHTML =
+    '<span class="badge">' + p.no + "</span><span>" + p.name +
+    '<span class="addr">' + p.address + "</span>" +
+    (p.note ? '<span class="closed">' + p.note + "</span>" : "") +
+    "</span>";
+  btn.addEventListener("click", () => {
+    map.setView([p.lat, p.lng], 16);
+    markers[p.no].openPopup();
+    document.getElementById("map").scrollIntoView({ behavior: "smooth" });
+  });
+  li.appendChild(btn);
+  list.appendChild(li);
+});
 </script>
 </body>
 </html>
