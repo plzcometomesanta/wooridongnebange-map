@@ -178,6 +178,43 @@ L.control.layers(
   { collapsed: false }
 ).addTo(map);
 
+const checklistItems = [
+  { no: 1, group: "공통 — 가는 길과 입구", text: "인근 보도가 평탄하고 걷기에 방해물이 없다" },
+  { no: 2, group: "공통 — 가는 길과 입구", text: "버스정류장·지하철역에서 걸어오기 편하다" },
+  { no: 3, group: "공통 — 가는 길과 입구", text: "출입구에 단차가 없거나 완만한 경사로가 있다" },
+  { no: 4, group: "공통 — 가는 길과 입구", text: "출입문·통로가 넓어 휠체어·유모차가 지나갈 수 있다" },
+  { no: 5, group: "공통 — 가는 길과 입구", text: "간판과 입구가 멀리서도 잘 보인다" },
+  { no: 6, group: "공통 — 시설 안쪽", text: "앉아서 쉴 수 있는 의자·휴식 공간이 있다" },
+  { no: 7, group: "공통 — 시설 안쪽", text: "화장실을 쉽게 찾을 수 있고 이용하기 편하다" },
+  { no: 8, group: "공통 — 시설 안쪽", text: "장애인 화장실이나 비상벨이 있다" },
+  { no: 9, group: "공통 — 시설 안쪽", text: "복도·계단·화장실에 안전 손잡이가 있다" },
+  { no: 10, group: "공통 — 시설 안쪽", text: "엘리베이터나 경사로로 층 이동이 가능하다" },
+  { no: 11, group: "공통 — 시설 안쪽", text: "바닥이 미끄럽지 않고 청결하게 관리된다" },
+  { no: 12, group: "공통 — 시설 안쪽", text: "조명이 밝아 어둡지 않다" },
+  { no: 13, group: "공통 — 안내와 정보", text: "안내 표지판 글자가 크고 눈에 잘 띈다" },
+  { no: 14, group: "공통 — 안내와 정보", text: "운영 시간·이용 방법이 잘 안내되어 있다" },
+  { no: 15, group: "공통 — 안내와 정보", text: "직원이나 안내하는 사람이 친절하게 응대한다" },
+  { no: 16, group: "상점·약국·병원일 때만", text: "메뉴·가격·진료 안내 글자가 크고 읽기 쉽다" },
+  { no: 17, group: "상점·약국·병원일 때만", text: "대기하거나 앉아서 기다릴 자리가 있다" },
+  { no: 18, group: "상점·약국·병원일 때만", text: "주문·접수·계산 방법이 어렵지 않다" },
+  { no: 19, group: "상점·약국·병원일 때만", text: "전화 주문·예약·포장 등 다른 이용 방법이 있다" },
+  { no: 20, group: "공원·쉼터일 때만", text: "벤치와 그늘이 충분하다" },
+  { no: 21, group: "공원·쉼터일 때만", text: "산책로가 평탄하고 운동기구가 안전하다" },
+  { no: 22, group: "공원·쉼터일 때만", text: "공원 안 화장실·정자를 이용하기 편하다" },
+  { no: 23, group: "지하철역·교통시설일 때만", text: "엘리베이터·에스컬레이터 위치를 쉽게 찾을 수 있다" },
+  { no: 24, group: "지하철역·교통시설일 때만", text: "승강장과 열차 사이 간격·단차가 크지 않다" },
+  { no: 25, group: "지하철역·교통시설일 때만", text: "노선·출구 안내가 크고 명확하다" },
+  { no: 26, group: "지하철역·교통시설일 때만", text: "교통약자 대기 공간과 의자가 있다" },
+];
+function applicableItems(category) {
+  return checklistItems.filter(i =>
+    i.no <= 15 ||
+    (category === "상점" && i.no >= 16 && i.no <= 19) ||
+    (category === "공원" && i.no >= 20 && i.no <= 22) ||
+    (category === "교통" && i.no >= 23)
+  );
+}
+
 // 체크리스트 결과는 장소별로 여기에 등록합니다. 예시:
 // checklistResults[1] = { date: "2027-02-10", score: "2.7점", items: ["입구 턱 없음 - 좋음 3점", "앉을 곳 있음 - 좋음 3점"], memo: "메모" };
 const checklistResults = {};
@@ -188,13 +225,17 @@ function showDetail(p) {
   document.getElementById("detailMeta").textContent = p.dong + " · " + p.category + " · " + p.address;
   const r = checklistResults[p.no];
   const body = document.getElementById("detailBody");
+  const itemsHtml = "<ul>" + applicableItems(p.category).map(i => {
+    const result = r && r.scores ? r.scores[i.no] : null;
+    return "<li>" + i.no + ". " + i.text + " — <b>" + (result || "조사 전") + "</b></li>";
+  }).join("") + "</ul>";
   if (!r) {
-    body.innerHTML = "<p>체크리스트 조사 전입니다. 조사 결과가 등록되면 이곳에 항목별 결과와 점수가 표시됩니다.</p>";
+    body.innerHTML = "<p>체크리스트 조사 전입니다. 조사 결과가 등록되면 항목별 점수가 표시됩니다. (좋음 3점, 보통 2점, 불편함 0점, 해당없음은 평균 제외)</p>" + itemsHtml;
   } else {
     body.innerHTML =
       '<p class="score">종합 ' + (r.score || "") + "</p>" +
       (r.date ? "<p>조사일: " + r.date + "</p>" : "") +
-      "<ul>" + (r.items || []).map(i => "<li>" + i + "</li>").join("") + "</ul>" +
+      itemsHtml +
       (r.memo ? "<p>" + r.memo + "</p>" : "");
   }
   box.hidden = false;
