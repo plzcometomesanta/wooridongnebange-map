@@ -201,13 +201,14 @@ fetch("https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&
   .catch(() => {});
 
 // 국가 시설(수지정수장·변전소·군부대)은 검은 모자이크로 가립니다.
-function mosaic(center, radiusM) {
+function mosaic(center, radiusM, radiusYM) {
+  const ry = radiusYM || radiusM;
   const stepM = 42;
   const latStep = stepM / 111320;
   const lngStep = stepM / (111320 * Math.cos(center[0] * Math.PI / 180));
-  for (let dy = -radiusM; dy < radiusM; dy += stepM) {
+  for (let dy = -ry; dy < ry; dy += stepM) {
     for (let dx = -radiusM; dx < radiusM; dx += stepM) {
-      if (Math.hypot(dx + stepM / 2, dy + stepM / 2) > radiusM) continue;
+      if (((dx + stepM / 2) / radiusM) ** 2 + ((dy + stepM / 2) / ry) ** 2 > 1) continue;
       const lat = center[0] + (dy / 111320);
       const lng = center[1] + (dx / (111320 * Math.cos(center[0] * Math.PI / 180)));
       const shade = ((Math.round(dx / stepM) + Math.round(dy / stepM)) % 2 === 0)
@@ -224,13 +225,13 @@ mosaic([37.3175, 127.0845], 170); // 수지변전소 (수지로 196 일대)
 // 변전소와 군부대는 주소로 위치를 찾아 가립니다.
 [
   ["경기도 용인시 수지구 도마치로 119", 170],   // 신봉변전소
-  ["경기도 용인시 수지구 포은대로 35", 520]     // 제700특공연대 일대
-].forEach(([q, radius]) => {
+  ["경기도 용인시 수지구 포은대로 35", 1400, 900]     // 제700특공연대 일대
+].forEach(([q, radius, radiusY]) => {
   fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
         encodeURIComponent(q))
     .then(r => r.json())
     .then(data => {
-      if (data && data[0]) mosaic([parseFloat(data[0].lat), parseFloat(data[0].lon)], radius);
+      if (data && data[0]) mosaic([parseFloat(data[0].lat), parseFloat(data[0].lon)], radius, radiusY);
     })
     .catch(() => {});
 });
