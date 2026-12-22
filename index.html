@@ -52,6 +52,12 @@
   .badge.park { background:#2e7d32; }
   .badge.shop { background:#b26a00; }
   .empty { background:#fff; border:1px dashed #b9c9be; border-radius:12px; padding:18px; font-size:16px; line-height:1.6; }
+  #detail { max-width:900px; margin:14px auto 0; padding:0 16px; }
+  #detail .card { background:#fff; border:2px solid #1e6b45; border-radius:14px; padding:16px 18px; }
+  #detail h2 { margin:0 0 6px; font-size:22px; }
+  #detail .meta { color:#5a6b60; font-size:15px; margin-bottom:10px; }
+  #detail ul { margin:0; padding-left:20px; font-size:16px; line-height:1.7; }
+  #detail .score { font-size:18px; font-weight:700; color:#1e6b45; }
 </style>
 </head>
 <body>
@@ -86,6 +92,14 @@
 </section>
 
 <div id="map" aria-label="수지구 공공시설 지도"></div>
+
+<section id="detail" hidden>
+  <div class="card">
+    <h2 id="detailTitle"></h2>
+    <div class="meta" id="detailMeta"></div>
+    <div id="detailBody"></div>
+  </div>
+</section>
 
 <main>
   <h2 id="listTitle">장소 목록</h2>
@@ -164,6 +178,28 @@ L.control.layers(
   { collapsed: false }
 ).addTo(map);
 
+// 체크리스트 결과는 장소별로 여기에 등록합니다. 예시:
+// checklistResults[1] = { date: "2027-02-10", score: "2.7점", items: ["입구 턱 없음 - 좋음 3점", "앉을 곳 있음 - 좋음 3점"], memo: "메모" };
+const checklistResults = {};
+
+function showDetail(p) {
+  const box = document.getElementById("detail");
+  document.getElementById("detailTitle").textContent = p.no + ". " + p.name;
+  document.getElementById("detailMeta").textContent = p.dong + " · " + p.category + " · " + p.address;
+  const r = checklistResults[p.no];
+  const body = document.getElementById("detailBody");
+  if (!r) {
+    body.innerHTML = "<p>체크리스트 조사 전입니다. 조사 결과가 등록되면 이곳에 항목별 결과와 점수가 표시됩니다.</p>";
+  } else {
+    body.innerHTML =
+      '<p class="score">종합 ' + (r.score || "") + "</p>" +
+      (r.date ? "<p>조사일: " + r.date + "</p>" : "") +
+      "<ul>" + (r.items || []).map(i => "<li>" + i + "</li>").join("") + "</ul>" +
+      (r.memo ? "<p>" + r.memo + "</p>" : "");
+  }
+  box.hidden = false;
+}
+
 const markers = {};
 places.forEach(p => {
   const cls = p.category === "공원" ? " park" : (p.category === "상점" ? " shop" : "");
@@ -175,7 +211,7 @@ places.forEach(p => {
   });
   const directions = "https://www.google.com/maps/dir/?api=1&destination=" +
     encodeURIComponent(p.name + " " + p.address);
-  markers[p.no] = L.marker([p.lat, p.lng], { icon })
+  markers[p.no] = L.marker([p.lat, p.lng], { icon }).on('click', () => showDetail(p))
     .bindPopup(
       "<b>" + p.no + ". " + p.name + "</b><br>" + p.dong + " · " + p.category + "<br>" + p.address +
       (p.note ? '<br><span style="color:#b3261e;font-weight:700">' + p.note + "</span>" : "") +
@@ -227,6 +263,7 @@ function render() {
     btn.addEventListener("click", () => {
       map.setView([p.lat, p.lng], 16);
       markers[p.no].openPopup();
+      showDetail(p);
       document.getElementById("map").scrollIntoView({ behavior: "smooth" });
     });
     li.appendChild(btn);
