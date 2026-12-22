@@ -178,6 +178,28 @@ L.control.layers(
   { collapsed: false }
 ).addTo(map);
 
+// 수지구 경계 밖은 어둡게 가려서 수지구만 또렷하게 보이게 합니다.
+fetch("https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&limit=1&q=" +
+      encodeURIComponent("수지구, 용인시, 경기도, 대한민국"))
+  .then(r => r.json())
+  .then(data => {
+    const geo = data && data[0] && data[0].geojson;
+    if (!geo) return;
+    const rings = geo.type === "Polygon" ? [geo.coordinates[0]]
+      : geo.type === "MultiPolygon" ? geo.coordinates.map(p => p[0]) : [];
+    if (!rings.length) return;
+    const holes = rings.map(ring => ring.map(([lng, lat]) => [lat, lng]));
+    const world = [[37.20, 126.95], [37.20, 127.22], [37.45, 127.22], [37.45, 126.95]];
+    L.polygon([world, ...holes], {
+      color: "transparent", fillColor: "#263238", fillOpacity: 0.55,
+      interactive: false
+    }).addTo(map);
+    holes.forEach(hole => L.polyline(hole, {
+      color: "#1b7a43", weight: 3, interactive: false
+    }).addTo(map));
+  })
+  .catch(() => {});
+
 const checklistItems = [
   { no: 1, group: "공통 — 가는 길과 입구", text: "인근 보도가 평탄하고 걷기에 방해물이 없다" },
   { no: 2, group: "공통 — 가는 길과 입구", text: "버스정류장·지하철역에서 걸어오기 편하다" },
