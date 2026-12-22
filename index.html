@@ -207,12 +207,15 @@ const checklistItems = [
   { no: 26, group: "지하철역·교통시설일 때만", text: "교통약자 대기 공간과 의자가 있다" },
 ];
 function applicableItems(category) {
-  return checklistItems.filter(i =>
+  // 장소 자체에 대한 질문만 표시합니다. 사람·서비스에 대한 15번(직원 응대),
+  // 18번(주문·접수·계산 방법), 19번(전화 주문·예약·포장)은 제외합니다.
+  const excluded = [15, 18, 19];
+  return checklistItems.filter(i => !excluded.includes(i.no) && (
     i.no <= 15 ||
     (category === "상점" && i.no >= 16 && i.no <= 19) ||
     (category === "공원" && i.no >= 20 && i.no <= 22) ||
     (category === "교통" && i.no >= 23)
-  );
+  ));
 }
 
 // 체크리스트 결과는 장소별로 여기에 등록합니다. 예시:
