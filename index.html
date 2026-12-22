@@ -200,10 +200,8 @@ fetch("https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&
   })
   .catch(() => {});
 
-// 국가 시설인 수지정수장(상현동)은 모자이크로 가립니다.
-(function () {
-  const center = [37.301522, 127.088688];
-  const radiusM = 340;
+// 국가 시설(수지정수장·변전소·군부대)은 검은 모자이크로 가립니다.
+function mosaic(center, radiusM) {
   const stepM = 42;
   const latStep = stepM / 111320;
   const lngStep = stepM / (111320 * Math.cos(center[0] * Math.PI / 180));
@@ -220,7 +218,22 @@ fetch("https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&
       }).addTo(map);
     }
   }
-})();
+}
+mosaic([37.301522, 127.088688], 340); // 수지정수장
+// 변전소와 군부대는 주소로 위치를 찾아 가립니다.
+[
+  ["경기도 용인시 수지구 도마치로 119", 170],   // 신봉변전소
+  ["경기도 용인시 수지구 수지로 196", 170],     // 수지변전소
+  ["경기도 용인시 수지구 포은대로 35", 520]     // 제700특공연대 일대
+].forEach(([q, radius]) => {
+  fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+        encodeURIComponent(q))
+    .then(r => r.json())
+    .then(data => {
+      if (data && data[0]) mosaic([parseFloat(data[0].lat), parseFloat(data[0].lon)], radius);
+    })
+    .catch(() => {});
+});
 
 const checklistItems = [
   { no: 1, group: "공통 — 가는 길과 입구", text: "인근 보도가 평탄하고 걷기에 방해물이 없다" },
