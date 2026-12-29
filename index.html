@@ -162,9 +162,10 @@ const map = L.map("map", {
   maxZoom: 18
 });
 // 일반지도는 지명·도로명 라벨이 없는 타일을 씁니다. 지역 정보 없이 길과 건물 모양만 보입니다.
+// Esri World Light Gray Base는 이 지역에서 13단계까지만 타일이 있어, 그 이상 확대하면 13단계 타일을 키워 보여 줍니다.
 const normalMap = L.tileLayer(
-  "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
-  { attribution: "&copy; OpenStreetMap 기여자 &copy; CARTO", subdomains: "abcd", maxZoom: 19 }
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  { attribution: "Esri, HERE, Garmin, OpenStreetMap 기여자", maxZoom: 18, maxNativeZoom: 13 }
 );
 const satelliteMap = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
