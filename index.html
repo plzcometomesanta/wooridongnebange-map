@@ -161,11 +161,11 @@ const map = L.map("map", {
   minZoom: 12,
   maxZoom: 18
 });
-// 일반지도는 지명·도로명 라벨이 없는 타일을 씁니다. 지역 정보 없이 길과 건물 모양만 보입니다.
-// Esri World Light Gray Base는 이 지역에서 13단계까지만 타일이 있어, 그 이상 확대하면 13단계 타일을 키워 보여 줍니다.
+// 일반지도는 지명·도로명이 보이는 OpenStreetMap 타일을 씁니다.
+// 군부대·수지정수장 등 가릴 시설의 이름은 아래 검은 모자이크가 타일 위에 덮어 가립니다.
 const normalMap = L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-  { attribution: "Esri, HERE, Garmin, OpenStreetMap 기여자", maxZoom: 18, maxNativeZoom: 13 }
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { attribution: "© OpenStreetMap 기여자", maxZoom: 19 }
 );
 const satelliteMap = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -202,6 +202,12 @@ fetch("https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&
   .catch(() => {});
 
 // 국가 시설(수지정수장·변전소·군부대)은 검은 모자이크로 가립니다.
+// 모자이크 전용 pane을 타일 pane(z-index 200)과 기본 벡터 pane(400)보다 위인 450에 둬서,
+// 일반지도 타일에 찍힌 시설 이름 라벨까지 모자이크 아래로 가려지게 합니다.
+// 장소 번호 마커 pane(600)보다는 아래라 마커는 그대로 보입니다.
+map.createPane("mosaicPane");
+map.getPane("mosaicPane").style.zIndex = 450;
+map.getPane("mosaicPane").style.pointerEvents = "none";
 function mosaic(center, radiusM, radiusYM) {
   const ry = radiusYM || radiusM;
   const stepM = 42;
@@ -215,6 +221,7 @@ function mosaic(center, radiusM, radiusYM) {
       const shade = ((Math.round(dx / stepM) + Math.round(dy / stepM)) % 2 === 0)
         ? "#212121" : "#000000";
       L.rectangle([[lat, lng], [lat + latStep, lng + lngStep]], {
+        pane: "mosaicPane",
         color: "transparent", fillColor: shade, fillOpacity: 1,
         interactive: false
       }).addTo(map);
