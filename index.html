@@ -230,6 +230,26 @@ function mosaic(center, radiusM, radiusYM) {
 }
 mosaic([37.301522, 127.088688], 260); // 수지정수장
 mosaic([37.3175, 127.0845], 110); // 수지변전소 (수지로 일대)
+// 제700특공연대 이름 라벨은 시설 중심(OSM way 1214691760, Nominatim 좌표)에 찍히는데
+// 기존 군부대 모자이크(포은대로 35 기준)보다 북쪽이라 가려지지 않았습니다.
+// 라벨 글자만 덮도록, 화면 픽셀 기준 크기가 일정한 작은 검은 사각형을 zoom마다 다시 그립니다.
+// (지리 크기 고정 사각형은 낮은 zoom에서 라벨을 못 덮거나 높은 zoom에서 주변을 넓게 가립니다.)
+// zoom 13 이하에서는 라벨 자체가 타일에 찍히지 않아 사각형도 숨깁니다.
+const unitLabelCenter = [37.3051304, 127.0633059];
+const unitLabelCover = L.rectangle([[0, 0], [0, 0]], {
+  pane: "mosaicPane",
+  color: "transparent", fillColor: "#111111", fillOpacity: 1,
+  interactive: false
+}).addTo(map);
+function updateUnitLabelCover() {
+  if (map.getZoom() < 14) { unitLabelCover.setBounds([[0, 0], [0, 0]]); return; }
+  const p = map.project(unitLabelCenter, map.getZoom());
+  const nw = map.unproject([p.x - 40, p.y - 25], map.getZoom());
+  const se = map.unproject([p.x + 40, p.y + 25], map.getZoom());
+  unitLabelCover.setBounds([[se.lat, nw.lng], [nw.lat, se.lng]]);
+}
+map.on("zoomend", updateUnitLabelCover);
+updateUnitLabelCover();
 // 변전소와 군부대는 주소로 위치를 찾아 가립니다.
 [
   ["경기도 용인시 수지구 도마치로 119", 120],   // 신봉변전소
