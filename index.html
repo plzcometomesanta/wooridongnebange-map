@@ -161,22 +161,19 @@ const map = L.map("map", {
   minZoom: 12,
   maxZoom: 18
 });
-const normalMap = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "&copy; OpenStreetMap 기여자",
-  maxZoom: 19
-});
+// 일반지도는 지명·도로명 라벨이 없는 타일을 씁니다. 지역 정보 없이 길과 건물 모양만 보입니다.
+const normalMap = L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
+  { attribution: "&copy; OpenStreetMap 기여자 &copy; CARTO", subdomains: "abcd", maxZoom: 19 }
+);
 const satelliteMap = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   { attribution: "Esri, Maxar, Earthstar Geographics", maxZoom: 19 }
 );
-const labelMap = L.tileLayer(
-  "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
-  { attribution: "&copy; OpenStreetMap 기여자 &copy; CARTO", subdomains: "abcd", maxZoom: 19 }
-);
-const satelliteWithLabels = L.layerGroup([satelliteMap, labelMap]);
-satelliteWithLabels.addTo(map);
+// 위성지도에도 지명 라벨 오버레이를 얹지 않습니다.
+satelliteMap.addTo(map);
 L.control.layers(
-  { "위성지도 (실제 모습)": satelliteWithLabels, "일반지도": normalMap },
+  { "위성지도 (실제 모습)": satelliteMap, "일반지도": normalMap },
   null,
   { collapsed: false }
 ).addTo(map);
